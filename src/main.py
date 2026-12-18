@@ -1,23 +1,45 @@
 from data_loader import load_notes, load_labels
+from anonymizer import anonymize_notes, PATTERNS
 
 
 def main():
     notes = load_notes()
     labels = load_labels()
 
-    print("=== DATOS CARGADOS CORRECTAMENTE ===")
+    anonymized_notes = anonymize_notes(notes)
 
-    print(f"\nCantidad de notas: {len(notes)}")
-    print(f"Cantidad de etiquetas: {len(labels)}")
+    print("=== RESUMEN DE ANONIMIZACIÓN ===")
 
-    print("\nColumnas de las notas:")
-    print(notes.columns.tolist())
+    detected_notes = set()
 
-    print("\nDistribución de resultados esperados:")
-    print(labels["resultado"].value_counts())
+    for category, pattern in PATTERNS.items():
+        matching_ids = notes.loc[
+            notes["texto"].apply(
+                lambda text: bool(pattern.search(str(text)))
+            ),
+            "nota_id"
+        ]
 
-    print("\nPrimeras tres notas (solo identificadores):")
-    print(notes[["nota_id", "paciente_id"]].head(3))
+        detected_notes.update(matching_ids)
+
+        print(f"\n{category.upper()}")
+        print(f"Notas detectadas: {len(matching_ids)}")
+        print(f"Identificadores: {matching_ids.tolist()}")
+
+    print("\n=== RESUMEN GENERAL ===")
+    print(f"Notas originales: {len(notes)}")
+    print(f"Notas con alguna detección: {len(detected_notes)}")
+
+    # Comprobar si quedan coincidencias de los patrones
+    # después de aplicar la anonimización.
+    print("\n=== COMPROBACIÓN POST-ANONIMIZACIÓN ===")
+
+    for category, pattern in PATTERNS.items():
+        remaining = anonymized_notes["texto"].apply(
+            lambda text: bool(pattern.search(str(text)))
+        ).sum()
+
+        print(f"{category}: {remaining} coincidencias restantes")
 
 
 if __name__ == "__main__":
