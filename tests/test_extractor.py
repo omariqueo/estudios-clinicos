@@ -1,9 +1,9 @@
 import pandas as pd
 
-from data_loader import load_notes
-from anonymizer import anonymize_notes
+from src.data_loader import load_notes
+from src.anonymizer import anonymize_notes
 
-from extractor import (
+from src.extractor import (
     extract_age,
     extract_hba1c,
     extract_vfg

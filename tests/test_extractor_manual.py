@@ -1,4 +1,4 @@
-from extractor import (
+from src.extractor import (
     extract_age,
     extract_hba1c,
     extract_vfg
