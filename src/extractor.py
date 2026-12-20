@@ -91,3 +91,75 @@ def extract_vfg(text):
         value=value,
         evidence=match.group(0)
     )
+
+
+# Meses en español para normalizar las fechas
+MONTHS = {
+    "enero": 1,
+    "febrero": 2,
+    "marzo": 3,
+    "abril": 4,
+    "mayo": 5,
+    "junio": 6,
+    "julio": 7,
+    "agosto": 8,
+    "septiembre": 9,
+    "octubre": 10,
+    "noviembre": 11,
+    "diciembre": 12
+}
+
+
+def extract_diagnosis(text):
+    # Buscar el tipo de diabetes
+    diagnosis_pattern = re.compile(
+        r"\bdiabetes\s+mellitus\s+tipo\s*(1|2)\b",
+        re.IGNORECASE
+    )
+
+    diagnosis_match = diagnosis_pattern.search(text)
+
+    if not diagnosis_match:
+        return make_result()
+
+    diabetes_type = int(diagnosis_match.group(1))
+
+    # Buscar una fecha asociada al diagnóstico
+    date_pattern = re.compile(
+        r"\b(?:diagnosticad[ao]?\s+en|desde)\s+"
+        r"(?:(enero|febrero|marzo|abril|mayo|junio|julio|"
+        r"agosto|septiembre|octubre|noviembre|diciembre)"
+        r"\s+de\s+)?(\d{4})\b",
+        re.IGNORECASE
+    )
+
+    # Buscar la fecha después de la mención del diagnóstico
+    remaining_text = text[diagnosis_match.end():]
+    date_match = date_pattern.search(remaining_text)
+
+    diagnosis_date = None
+
+    if date_match:
+        year = int(date_match.group(2))
+        month_name = date_match.group(1)
+
+        diagnosis_date = {
+            "mes": MONTHS[month_name.lower()] if month_name else None,
+            "año": year
+        }
+
+        evidence = text[
+            diagnosis_match.start():
+            diagnosis_match.end() + date_match.end()
+        ].strip()
+
+    else:
+        evidence = diagnosis_match.group(0)
+
+    return make_result(
+        value={
+            "tipo": diabetes_type,
+            "fecha": diagnosis_date
+        },
+        evidence=evidence
+    )
