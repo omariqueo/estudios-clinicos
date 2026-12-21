@@ -163,3 +163,35 @@ def extract_diagnosis(text):
         },
         evidence=evidence
     )
+
+
+def extract_insulin(text):
+    # Buscar menciones de uso o no uso de insulina
+    pattern = re.compile(
+        r"\b(?:sin\s+insulina|no\s+(?:usa|utiliza|recibe)\s+insulina)\b"
+        r"|\binsulina\b",
+        re.IGNORECASE
+    )
+
+    match = pattern.search(text)
+
+    if not match:
+        return make_result()
+
+    evidence = match.group(0)
+
+    # Identificar negación explícita
+    if re.fullmatch(
+        r"(?:sin\s+insulina|no\s+(?:usa|utiliza|recibe)\s+insulina)",
+        evidence,
+        re.IGNORECASE
+    ):
+        return make_result(
+            value=False,
+            evidence=evidence
+        )
+
+    return make_result(
+        value=True,
+        evidence=evidence
+    )
