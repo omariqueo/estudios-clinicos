@@ -228,3 +228,70 @@ def extract_pregnancy(text):
         )
 
     return make_result()
+
+
+def extract_other_study(text):
+    # Participación actual
+    current_pattern = re.compile(
+        r"\bparticipa actualmente en el estudio\b"
+        r"(?:\s+[A-Z]{2,}-\d+)?",
+        re.IGNORECASE
+    )
+
+    # Negación explícita de participación
+    negative_pattern = re.compile(
+        r"\bno participa en otros estudios clínicos\b",
+        re.IGNORECASE
+    )
+
+    # Estudio anterior con fecha de término
+    finished_pattern = re.compile(
+        r"\bparticipó en un estudio que terminó en "
+        r"(enero|febrero|marzo|abril|mayo|junio|"
+        r"julio|agosto|septiembre|octubre|noviembre|diciembre)"
+        r"\s+de\s+(\d{4})",
+        re.IGNORECASE
+    )
+
+    current_match = current_pattern.search(text)
+    negative_match = negative_pattern.search(text)
+    finished_match = finished_pattern.search(text)
+
+    # Si hay evidencia contradictoria, no asumir un resultado.
+    matches = [
+        match for match in
+        [current_match, negative_match, finished_match]
+        if match
+    ]
+
+    if len(matches) > 1:
+        return make_result()
+
+    if current_match:
+        return make_result(
+            value={"estado": "actual"},
+            evidence=current_match.group(0)
+        )
+
+    if negative_match:
+        return make_result(
+            value={"estado": "no_participa"},
+            evidence=negative_match.group(0)
+        )
+
+    if finished_match:
+        month_name = finished_match.group(1).lower()
+        year = int(finished_match.group(2))
+
+        return make_result(
+            value={
+                "estado": "finalizado",
+                "fecha_termino": {
+                    "mes": MONTHS[month_name],
+                    "año": year
+                }
+            },
+            evidence=finished_match.group(0)
+        )
+
+    return make_result()
