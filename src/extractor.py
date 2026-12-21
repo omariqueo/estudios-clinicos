@@ -195,3 +195,36 @@ def extract_insulin(text):
         value=True,
         evidence=evidence
     )
+
+
+def extract_pregnancy(text):
+    positive_pattern = re.compile(
+        r"\bcursa\s+embarazo(?:\s+de\s+\d+\s+semanas?)?",
+        re.IGNORECASE
+    )
+
+    negative_pattern = re.compile(
+        r"\btest\s+de\s+embarazo\s+negativo\b",
+        re.IGNORECASE
+    )
+
+    positive_match = positive_pattern.search(text)
+    negative_match = negative_pattern.search(text)
+
+    # Si hay evidencia contradictoria, no asumir un resultado.
+    if positive_match and negative_match:
+        return make_result()
+
+    if positive_match:
+        return make_result(
+            value=True,
+            evidence=positive_match.group(0)
+        )
+
+    if negative_match:
+        return make_result(
+            value=False,
+            evidence=negative_match.group(0)
+        )
+
+    return make_result()
