@@ -32,10 +32,12 @@ Se implementó una arquitectura modular basada en procesamiento de texto, expres
 |---|---|
 | `data_loader.py` | Carga y validación estructural de los datos. |
 | `anonymizer.py` | Anonimización de las notas clínicas. |
-| `extractor.py` | Extracción de valores clínicos y evidencias, sin decidir elegibilidad. |
+| `extractor.py` | Extracción de valores clínicos y evidencias, sin decidir elegibilidad (1). |
 | `eligibility.py` | Evaluación de criterios y clasificación de elegibilidad. |
 | `alerts.py` | Generación de códigos de paciente y avisos médicos. |
 | `main.py` | Orquestación del flujo completo del sistema. |
+
+(1) Incluye la identificación del tipo de diabetes, su fecha de diagnóstico cuando está disponible y su código CIE-10 (E11 para diabetes tipo 2).
 
 ### Modelo de priorización
 

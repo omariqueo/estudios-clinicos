@@ -124,6 +124,14 @@ def extract_diagnosis(text):
 
     diabetes_type = int(diagnosis_match.group(1))
 
+    # Asignar código CIE-10 según el tipo de diabetes
+    cie10_codes = {
+        1: "E10",
+        2: "E11"
+    }
+
+    cie10_code = cie10_codes[diabetes_type]
+
     # Buscar una fecha asociada al diagnóstico
     date_pattern = re.compile(
         r"\b(?:diagnosticad[ao]?\s+en|desde)\s+"
@@ -159,6 +167,7 @@ def extract_diagnosis(text):
     return make_result(
         value={
             "tipo": diabetes_type,
+            "codigo_cie10": cie10_code,
             "fecha": diagnosis_date
         },
         evidence=evidence
