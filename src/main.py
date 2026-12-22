@@ -1,45 +1,162 @@
-from data_loader import load_notes, load_labels
+from pathlib import Path
+
+import pandas as pd
+
+from data_loader import load_notes
 from anonymizer import anonymize_notes, PATTERNS
+
+from extractor import (
+    extract_age,
+    extract_hba1c,
+    extract_vfg,
+    extract_diagnosis,
+    extract_insulin,
+    extract_pregnancy,
+    extract_other_study,
+)
+
+from eligibility import (
+    evaluate_age,
+    evaluate_hba1c,
+    evaluate_diagnosis,
+    evaluate_renal,
+    evaluate_insulin,
+    evaluate_pregnancy,
+    evaluate_other_study,
+    classify_eligibility,
+)
+
+from alerts import generate_patient_codes, generate_alert
+
+
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+OUTPUT_DIR = PROJECT_ROOT / "outputs"
 
 
 def main():
+    # 1. Cargar y anonimizar las notas.
     notes = load_notes()
-    labels = load_labels()
-
     anonymized_notes = anonymize_notes(notes)
 
-    print("=== RESUMEN DE ANONIMIZACIÓN ===")
+    # 2. Asignar códigos internos a los pacientes.
+    patient_codes = generate_patient_codes(anonymized_notes)
 
-    detected_notes = set()
+    alerts = []
 
-    for category, pattern in PATTERNS.items():
-        matching_ids = notes.loc[
-            notes["texto"].apply(
-                lambda text: bool(pattern.search(str(text)))
+    # 3. Procesar cada nota.
+    for _, row in anonymized_notes.iterrows():
+        text = row["texto"]
+
+        # Extraer información clínica.
+        age = extract_age(text)
+        hba1c = extract_hba1c(text)
+        vfg = extract_vfg(text)
+        diagnosis = extract_diagnosis(text)
+        insulin = extract_insulin(text)
+        pregnancy = extract_pregnancy(text)
+        other_study = extract_other_study(text)
+
+        # Evaluar criterios de inclusión.
+        inclusion_results = {
+            "edad": evaluate_age(age),
+            "diagnostico": evaluate_diagnosis(diagnosis),
+            "hba1c": evaluate_hba1c(hba1c),
+        }
+
+        # Recuperar sexo biológico.
+        sex_code = row["sexo_biologico_codigo"]
+
+        if pd.isna(sex_code):
+            sex_code = None
+        else:
+            sex_code = int(sex_code)
+
+        # Evaluar criterios de exclusión.
+        exclusion_results = {
+            "renal": evaluate_renal(vfg),
+            "insulina": evaluate_insulin(insulin),
+            "embarazo": evaluate_pregnancy(
+                pregnancy,
+                age,
+                sex_code
             ),
-            "nota_id"
-        ]
+            "otro_estudio": evaluate_other_study(other_study),
+        }
 
-        detected_notes.update(matching_ids)
+        # Clasificar elegibilidad.
+        eligibility = classify_eligibility(
+            inclusion_results,
+            exclusion_results
+        )
 
-        print(f"\n{category.upper()}")
-        print(f"Notas detectadas: {len(matching_ids)}")
-        print(f"Identificadores: {matching_ids.tolist()}")
+        # Generar aviso médico.
+        patient_code = patient_codes[row["paciente_id"]]
 
-    print("\n=== RESUMEN GENERAL ===")
-    print(f"Notas originales: {len(notes)}")
-    print(f"Notas con alguna detección: {len(detected_notes)}")
+        alert_message = generate_alert(
+            patient_code,
+            eligibility,
+            inclusion_results,
+            exclusion_results
+        )
 
-    # Comprobar si quedan coincidencias de los patrones
-    # después de aplicar la anonimización.
-    print("\n=== COMPROBACIÓN POST-ANONIMIZACIÓN ===")
+        alerts.append({
+            "codigo_paciente": patient_code,
+            "resultado": eligibility,
+            "aviso": alert_message,
+            "estado_medico": "pendiente",
+        })
 
-    for category, pattern in PATTERNS.items():
-        remaining = anonymized_notes["texto"].apply(
-            lambda text: bool(pattern.search(str(text)))
-        ).sum()
+    # 4. Comprobar privacidad y límite de palabras.
+    print("=== AUDITORÍA DE AVISOS MÉDICOS ===")
 
-        print(f"{category}: {remaining} coincidencias restantes")
+    privacy_errors = 0
+    length_errors = 0
+    maximum_words = 0
+
+    for alert in alerts:
+        message = alert["aviso"]
+        word_count = len(message.split())
+
+        maximum_words = max(maximum_words, word_count)
+
+        if any(pattern.search(message) for pattern in PATTERNS.values()):
+            privacy_errors += 1
+
+        if word_count > 60:
+            length_errors += 1
+
+    print(f"Avisos generados: {len(alerts)}")
+    print(f"Máximo de palabras en un aviso: {maximum_words}")
+    print(f"Avisos con más de 60 palabras: {length_errors}")
+    print(f"Avisos con PII detectable: {privacy_errors}")
+
+    # 5. Guardar los avisos sin identificadores originales.
+    OUTPUT_DIR.mkdir(exist_ok=True)
+
+    output_file = OUTPUT_DIR / "avisos_medicos.csv"
+
+    pd.DataFrame(alerts).to_csv(
+        output_file,
+        index=False,
+        encoding="utf-8-sig"
+    )
+
+    print(f"\nAvisos guardados en: {output_file}")
+
+    print("\n=== RESUMEN DE RESULTADOS ===")
+
+    results = pd.Series(
+        [alert["resultado"] for alert in alerts]
+    ).value_counts()
+
+    for result, count in results.items():
+        print(f"{result}: {count}")
+
+    print("\n=== EJEMPLOS DE AVISOS ===")
+
+    for alert in alerts[:5]:
+        print(f"\n{alert['aviso']}")
+        print(f"Estado médico: {alert['estado_medico']}")
 
 
 if __name__ == "__main__":
