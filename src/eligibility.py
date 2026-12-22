@@ -243,3 +243,43 @@ def evaluate_other_study(study_result):
         return make_criterion_result("sin_info")
 
     return make_criterion_result("sin_info")
+
+
+
+def classify_eligibility(inclusion_results, exclusion_results):
+    """
+    Clasifica la elegibilidad usando los resultados de los criterios.
+
+    inclusion_results: diccionario con los criterios de inclusión.
+    exclusion_results: diccionario con los criterios de exclusión.
+    """
+
+    # 1. Incumplir una inclusión descarta al paciente.
+    if any(
+        result["estado"] == "no_cumple"
+        for result in inclusion_results.values()
+    ):
+        return "no_candidato"
+
+    # 2. Cumplir una exclusión descarta al paciente.
+    if any(
+        result["estado"] == "cumple"
+        for result in exclusion_results.values()
+    ):
+        return "no_candidato"
+
+    # 3. Revisar si falta información.
+    if any(
+        result["estado"] != "cumple"
+        for result in inclusion_results.values()
+    ):
+        return "revisar"
+
+    if any(
+        result["estado"] == "sin_info"
+        for result in exclusion_results.values()
+    ):
+        return "revisar"
+
+    # 4. Todas las inclusiones cumplen y no hay exclusiones activas.
+    return "posible_candidato"
