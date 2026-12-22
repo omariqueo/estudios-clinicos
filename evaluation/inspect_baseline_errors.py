@@ -1,7 +1,7 @@
 from src.data_loader import load_notes
 from src.anonymizer import anonymize_notes
 
-from evaluation.baseline_keywords import classify_by_keywords
+from evaluation.evaluate_baseline import classify_by_keywords
 
 notes = anonymize_notes(load_notes())
 
