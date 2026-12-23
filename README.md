@@ -292,6 +292,12 @@ python -m evaluation.evaluate_extraction
 
 La evaluación de clasificación se realizó utilizando las 30 notas que cuentan con etiquetas de referencia. El sistema procesa las 60 notas disponibles, pero las restantes no se utilizaron para calcular métricas de clasificación.
 
+**Justificación de las métricas**
+
+Se utilizó Macro-F1 como métrica principal de comparación, ya que el problema contempla tres clases de salida y existe una distribución desigual de notas entre ellas. Esta métrica calcula el F1 de cada clase y promedia sus resultados otorgándoles el mismo peso, evitando que el desempeño en las clases más frecuentes oculte un rendimiento deficiente en las menos representadas.
+
+Adicionalmente, se reportó la exactitud como medida del rendimiento global, junto con precisión, recall y F1 por clase para analizar el comportamiento del sistema en cada categoría. También se consideraron los falsos descartes de candidatos, dado que identificar incorrectamente a un posible candidato como no elegible es un error especialmente relevante en el contexto del desafío.
+
 ### Distribución de etiquetas
 
 | Resultado | Cantidad |
