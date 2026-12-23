@@ -135,7 +135,7 @@ La validación se realizó mediante ejecución local de pruebas, inspección de 
 ## 7. Estructura del proyecto
 
 ```text
-UC/
+estudios-clinicos/
 ├── data/
 │
 ├── src/
