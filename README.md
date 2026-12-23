@@ -3,7 +3,6 @@
 **Desafío técnico – Talento UC CHRISTUS**  
 **Problema 3: Estudios clínicos — Aviso al médico de un posible candidato.**
 
-
 ## 1. Descripción
 
 Este proyecto implementa un asistente que analiza notas clínicas ficticias para identificar pacientes que podrían cumplir los criterios de elegibilidad de un estudio clínico.
@@ -153,9 +152,13 @@ UC/
 │   │   ├── test_pregnancy.py
 │   │   └── test_vfg.py
 │   │
-│   └── integration/
-│       ├── test_eligibility_pipeline.py
-│       └── test_full_pipeline.py
+│   ├── integration/
+│   │   ├── test_eligibility_pipeline.py
+│   │   └── test_full_pipeline.py
+│   │
+│   └── robustness/
+│       ├── test_robustness_insulin.py
+│       └── test_robustness_diagnosis.py
 │
 ├── evaluation/
 │   ├── audit_privacy_evidence.py
@@ -183,6 +186,7 @@ Las carpetas tienen las siguientes responsabilidades:
 - `src/`: implementación del sistema.
 - `tests/unit/`: pruebas de funciones y componentes individuales.
 - `tests/integration/`: pruebas del funcionamiento conjunto de los componentes.
+- `tests/robustness/`: pruebas exploratorias con notas ambiguas, abreviadas o con negaciones.
 - `evaluation/`: evaluación del desempeño, comparación con baseline y auditorías.
 - `analysis/`: scripts exploratorios para inspeccionar notas y resultados.
 - `data/`: datos de entrada.
@@ -238,11 +242,19 @@ Pruebas de integración:
 python -m pytest tests/integration -v
 ```
 
-Ejecutar todas las pruebas:
+Pruebas funcionales (unitarias y de integración):
 
 ```bash
-python -m pytest tests -v
+python -m pytest tests/unit tests/integration -v
 ```
+
+Pruebas exploratorias de robustez:
+
+```bash
+python -m pytest tests/robustness -v
+```
+
+**Nota:** las pruebas de robustez buscan identificar limitaciones de la implementación actual. Por ello, algunos casos pueden fallar intencionalmente al contrastar el comportamiento observado con el comportamiento deseable. Sus resultados deben interpretarse como hallazgos exploratorios y no como fallos de la suite funcional.
 
 ### Ejecutar evaluaciones y auditorías
 
@@ -321,7 +333,61 @@ La nota indica «No usa insulina», pero no contiene información sobre particip
 
 La nota no menciona el uso de insulina. El baseline no distingue adecuadamente entre ausencia de información y evidencia negativa, por lo que puede clasificar incorrectamente al paciente como posible candidato. El resultado correcto es `revisar`.
 
-## 10. Privacidad y trazabilidad
+### Análisis de errores por criterio
+
+El análisis de errores por criterio permite identificar qué reglas de inclusión o exclusión podrían explicar una clasificación incorrecta. Sin embargo, en la evaluación del asistente no se registraron clasificaciones incorrectas entre las 30 notas etiquetadas. Por lo tanto, no existen errores de clasificación que puedan desglosarse por criterio en este conjunto.
+
+La evaluación individual de los criterios se complementó mediante pruebas unitarias de edad, diagnóstico, HbA1c, función renal, uso de insulina, embarazo y participación en otros estudios clínicos. Estas pruebas permiten verificar el comportamiento de cada regla, incluyendo límites, negaciones e información faltante.
+
+## 10. Evaluación de robustez: notas ambiguas, abreviadas o con negaciones
+
+Se realizaron pruebas exploratorias adicionales para evaluar el comportamiento de los extractores ante formulaciones diferentes de las utilizadas en los casos funcionales habituales.
+
+El objetivo fue identificar limitaciones en el reconocimiento de abreviaciones, la interpretación de negaciones y la distinción entre antecedentes históricos, sospechas y condiciones actuales. Estas pruebas no buscan demostrar que todas las variaciones estén soportadas, sino identificar escenarios que requieren un tratamiento más robusto.
+
+### Uso de insulina
+
+Se evaluaron cinco escenarios:
+
+| Caso | Comportamiento observado | Resultado |
+|---|---|---|
+| «No utiliza insulina actualmente». | Reconoce la negación y devuelve `False`. | Aprobado |
+| «Se suspendió el tratamiento con insulina». | Interpreta la mención como uso actual. | Fallido |
+| «Antecedente de uso de insulina». | Interpreta la mención como uso actual. | Fallido |
+| «Usaba insulina anteriormente». | Interpreta la mención como uso actual. | Fallido |
+| «No se descarta el uso de insulina». | Interpreta la mención como uso actual. | Fallido |
+
+**Resultado: 1 de 5 pruebas aprobadas y 4 limitaciones identificadas.**
+
+### Diagnóstico de diabetes
+
+Se evaluaron siete escenarios:
+
+| Caso | Comportamiento observado | Resultado |
+|---|---|---|
+| «DM2». | No reconoce la abreviación. | Fallido |
+| «DMT2». | No reconoce la abreviación. | Fallido |
+| «DM tipo 2». | No reconoce la abreviación. | Fallido |
+| «Niega tener diabetes mellitus tipo 2». | Extrae el diagnóstico pese a la negación. | Fallido |
+| «Madre con diabetes mellitus tipo 2». | Extrae el diagnóstico sin distinguir el antecedente familiar. | Fallido |
+| «Se sospecha diabetes mellitus tipo 2». | Extrae el diagnóstico sin distinguir la sospecha. | Fallido |
+| «Diabetes mellitus tipo 2 diagnosticada el 15/04/2019». | Reconoce el diagnóstico, pero no extrae la fecha. | Fallido |
+
+**Resultado: 0 de 7 pruebas aprobadas y 7 limitaciones identificadas.**
+
+### Resultados generales de robustez
+
+| Extractor | Pruebas exploratorias | Aprobadas | Limitaciones identificadas |
+|---|---:|---:|---:|
+| Insulina | 5 | 1 | 4 |
+| Diagnóstico | 7 | 0 | 7 |
+| **Total** | **12** | **1** | **11** |
+
+Los resultados muestran que los extractores dependen de patrones léxicos específicos y presentan dificultades para interpretar información contextual. Entre las principales limitaciones se encuentran la temporalidad del uso de insulina, las negaciones ambiguas, las abreviaciones clínicas, los antecedentes familiares y las sospechas diagnósticas.
+
+Estas limitaciones se documentan como oportunidades de mejora. No se incorporaron correcciones a los extractores durante esta evaluación exploratoria.
+
+## 11. Privacidad y trazabilidad
 
 Se realizó una auditoría sobre las 60 notas:
 
@@ -335,25 +401,29 @@ Los avisos utilizan códigos con formato `PAC-###`, tienen un máximo de 60 pala
 
 La auditoría depende de los patrones definidos y no garantiza la detección de todos los formatos posibles de información personal.
 
-## 11. Limitaciones
+## 12. Limitaciones
 
 - El sistema utiliza reglas y expresiones regulares, por lo que depende de los formatos y expresiones contemplados.
 - La extracción puede no reconocer formulaciones clínicas diferentes a las definidas.
 - La interpretación de negaciones y contextos clínicos complejos puede requerir revisión adicional.
+- El extractor de insulina no distingue adecuadamente entre uso actual, antecedentes históricos y algunas negaciones ambiguas.
+- El extractor de diagnóstico no reconoce algunas abreviaciones clínicas y no distingue adecuadamente entre diagnósticos confirmados, negaciones, antecedentes familiares y sospechas.
+- La extracción de fechas depende de los formatos contemplados en los patrones implementados.
 - La anonimización no garantiza la detección de toda información personal identificable.
 - La evaluación de clasificación se realizó sobre un conjunto pequeño de 30 notas etiquetadas.
 - El resultado perfecto obtenido en ese conjunto no demuestra capacidad de generalización a notas clínicas reales.
 - La evaluación automatizada requiere validación por profesionales de salud antes de cualquier decisión clínica.
-- **Robustez ante variaciones del lenguaje clínico:** Se realizaron pruebas adicionales con expresiones ambiguas, abreviadas y negadas. En el criterio de uso de insulina se identificaron limitaciones para distinguir antecedentes históricos, tratamientos suspendidos y negaciones ambiguas. Por ejemplo, expresiones como «usaba insulina anteriormente» y «no se descarta el uso de insulina» pueden interpretarse incorrectamente como uso actual. Estas situaciones requieren mecanismos de interpretación contextual más robustos que la búsqueda de patrones léxicos.
 
-## 12. Costos
+## 13. Costos
 
 El procesamiento se realiza localmente mediante Python, sin utilizar servicios externos de inferencia pagados.
 
 El costo por nota asociado a servicios externos de inferencia es $0. Esto no considera costos de infraestructura, desarrollo ni operación.
 
-## 13. Consideraciones finales
+## 14. Consideraciones finales
 
 Este proyecto es un prototipo de apoyo a la evaluación de elegibilidad para estudios clínicos. Combina anonimización, extracción de información, reglas de decisión y generación de evidencias para facilitar la revisión médica.
 
 La separación modular permite mantener la trazabilidad de los resultados y validar de manera independiente los componentes del sistema. Los resultados obtenidos muestran un buen desempeño sobre las notas etiquetadas disponibles, aunque deben interpretarse considerando el tamaño y las características del conjunto de evaluación.
+
+La evaluación exploratoria permitió identificar limitaciones específicas en la interpretación del lenguaje clínico, complementando las métricas de clasificación y las pruebas funcionales con una revisión de escenarios ambiguos, abreviados y negados.
