@@ -344,6 +344,7 @@ La auditoría depende de los patrones definidos y no garantiza la detección de 
 - La evaluación de clasificación se realizó sobre un conjunto pequeño de 30 notas etiquetadas.
 - El resultado perfecto obtenido en ese conjunto no demuestra capacidad de generalización a notas clínicas reales.
 - La evaluación automatizada requiere validación por profesionales de salud antes de cualquier decisión clínica.
+- **Robustez ante variaciones del lenguaje clínico:** Se realizaron pruebas adicionales con expresiones ambiguas, abreviadas y negadas. En el criterio de uso de insulina se identificaron limitaciones para distinguir antecedentes históricos, tratamientos suspendidos y negaciones ambiguas. Por ejemplo, expresiones como «usaba insulina anteriormente» y «no se descarta el uso de insulina» pueden interpretarse incorrectamente como uso actual. Estas situaciones requieren mecanismos de interpretación contextual más robustos que la búsqueda de patrones léxicos.
 
 ## 12. Costos
 
