@@ -118,13 +118,19 @@ Se utilizó ChatGPT como herramienta de apoyo durante el desarrollo, principalme
 
 - Explorar alternativas de arquitectura y separación de responsabilidades.
 - Elaborar y revisar implementaciones de procesamiento de texto y reglas de elegibilidad.
-- Analizar errores y proponer casos de prueba.
-- Revisar resultados de ejecución y detectar inconsistencias.
+- Analizar errores, identificar posibles inconsistencias y proponer casos de prueba.
+- Revisar resultados de ejecución y explorar posibles mejoras.
 - Mejorar la documentación técnica.
+
+**Aspectos revisados y corregidos manualmente:**
+
+- **Organización del código:** revisé la estructura del proyecto y ajusté la distribución de módulos y carpetas. Para ello, evalué alternativas de organización propuestas por la IA y definí las responsabilidades de cada componente, procurando mantener separadas las tareas de carga de datos, anonimización, extracción de información clínica, evaluación de criterios y generación de alertas.
+- **Lógica de extracción y elegibilidad:** revisé que la extracción de antecedentes clínicos no tomara decisiones sobre la elegibilidad, dejando esa responsabilidad en el módulo correspondiente.
+- **Interpretación de casos específicos:** revisé el tratamiento de negaciones, información faltante y situaciones ambiguas, contrastando el comportamiento implementado con el esperado.
 
 Las decisiones sobre los criterios del estudio, la lógica de priorización y el comportamiento esperado se contrastaron con las especificaciones del desafío.
 
-La validación se realizó mediante ejecución local de pruebas, inspección de casos específicos y auditorías de privacidad y evidencias. Se prestó especial atención a la interpretación de negaciones, el tratamiento de información faltante y la distinción entre extracción de antecedentes y evaluación de elegibilidad.
+La validación se realizó mediante ejecución local de pruebas, inspección de casos específicos y auditorías de privacidad y evidencias. Esto permitió comprobar el comportamiento de los distintos componentes e identificar limitaciones en escenarios que requieren una interpretación más contextual del texto clínico.
 
 ## 7. Estructura del proyecto
 
